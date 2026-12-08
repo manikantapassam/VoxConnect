@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0f0f1a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Vox Connect</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <link rel="stylesheet" href="/static/policy-styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+</head>
+<body>
+<div id="toastContainer" class="toast-container"></div>
+<div id="loadingOverlay" class="loading-overlay hidden">
+    <div class="loading-spinner"><div class="spinner"></div><p id="loadingText">Loading...</p></div>
+</div>
+
+<!-- Auth Modal -->
+<div id="authModal" class="auth-modal">
+    <div class="auth-container">
+        <div class="auth-header-top">
+            <div class="auth-header">
+                <div class="auth-logo"><i class="fas fa-microphone"></i><span>Vox Connect</span></div>
+                <p class="auth-subtitle">Universal Speech Translation Platform</p>
+            </div>
+            <button id="authThemeToggle" class="auth-theme-toggle" title="Toggle Theme"><i class="fas fa-moon"></i></button>
+        </div>
+            <div class="auth-tabs">
+                <button class="auth-tab active" data-tab="login">Login</button>
+                <button class="auth-tab" data-tab="signup">Sign Up</button>
+            </div>
+        <form id="loginForm" class="auth-form active" onsubmit="return false;">
+            <div class="form-group">
+                <label>Email or Username</label>
+                <div class="input-wrapper">
+                    <span class="input-icon"><i class="fas fa-envelope"></i></span>
+                    <input type="text" id="loginEmail" placeholder="   Enter email or username" required autocomplete="username">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <div class="input-wrapper">
+                    <span class="input-icon"><i class="fas fa-lock"></i></span>
+                    <input type="password" id="loginPassword" placeholder="   Enter your password" required autocomplete="current-password">
+                    <button type="button" class="toggle-password"><i class="fas fa-eye"></i></button>
+                </div>
+            </div>
+            <div class="form-options">
+                <label class="checkbox-wrapper"><input type="checkbox" id="rememberMe"><span class="checkmark"></span><span>Remember me</span></label>
+                <a href="#" class="forgot-link" id="forgotPasswordLink">Forgot Password?</a>
+            </div>
+            <div id="loginError" class="error-message"></div>
+            <button type="button" id="loginSubmitBtn" class="btn btn-primary btn-full"><i class="fas fa-sign-in-alt"></i><span>Login</span></button>
+        </form>
+        <form id="signupForm" class="auth-form" onsubmit="return false;">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon"><i class="fas fa-user"></i></span>
+                        <input type="text" id="signupFullName" placeholder="   Full name" required autocomplete="name">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Username</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon"><i class="fas fa-at"></i></span>
+                        <input type="text" id="signupUsername" placeholder="   Username" required minlength="3">
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Email</label>
+                <div class="input-wrapper">
+                    <span class="input-icon"><i class="fas fa-envelope"></i></span>
+                    <input type="email" id="signupEmail" placeholder="   Email address" required autocomplete="email">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Password</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon"><i class="fas fa-lock"></i></span>
+                        <input type="password" id="signupPassword" placeholder="   Password" required minlength="6">
+                        <button type="button" class="toggle-password"><i class="fas fa-eye"></i></button>
+                    </div>
+                    <div class="password-strength"><div class="strength-bar"></div></div>
+                </div>
+                <div class="form-group">
+                    <label>Confirm Password</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon"><i class="fas fa-lock"></i></span>
+                        <input type="password" id="signupConfirmPassword" placeholder="   Confirm password" required>
+                        <button type="button" class="toggle-password"><i class="fas fa-eye"></i></button>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Preferred Language</label>
+                <div class="input-wrapper">
+                    <span class="input-icon"><i class="fas fa-globe"></i></span>
+                    <select id="signupLanguage"></select>
+                </div>
+            </div>
+            <div id="signupError" class="error-message"></div>
+            <button type="button" id="signupSubmitBtn" class="btn btn-primary btn-full"><i class="fas fa-user-plus"></i><span>Create Account</span></button>
+        </form>
+        <p class="auth-footer"> Check our <a href="#" onclick="openTermsModal(); return false;">Terms</a> and <a href="#" onclick="openPrivacyModal(); return false;">Privacy Policy</a></p>
+    </div>
+
+    <!-- Terms Modal -->
+    <div id="termsModal" class="policy-modal hidden">
+        <div class="policy-modal-content">
+            <button class="policy-modal-close" onclick="closeTermsModal()"><i class="fas fa-times"></i></button>
+            <div class="policy-modal-header">
+                <h2><i class="fas fa-file-contract"></i> Terms of Service</h2>
+            </div>
+            <div class="policy-modal-body" id="termsModalBody">
+                <h3>1. Acceptance of Terms</h3>
+                <p>By accessing and using Vox Connect, you accept and agree to be bound by the terms and provision of this agreement. If you do not agree to abide by the above, please do not use this service.</p>
+                
+                <h3>2. Use License</h3>
+                <p>Permission is granted to temporarily download one copy of the materials (information or software) on Vox Connect for personal, non-commercial transitory viewing only. This is the grant of a license, not a transfer of title, and under this license you may not:</p>
+                <ul>
+                    <li>Modifying or copying the materials</li>
+                    <li>Using the materials for any commercial purpose or for any public display</li>
+                    <li>Attempting to decompile or reverse engineer any software contained on Vox Connect</li>
+                    <li>Removing any copyright or other proprietary notations from the materials</li>
+                    <li>Transferring the materials to another person or "mirroring" the materials on any other server</li>
+                </ul>
+                
+                <h3>3. Disclaimer</h3>
+                <p>The materials on Vox Connect are provided "as is". Vox Connect makes no warranties, expressed or implied, and hereby disclaims and negates all other warranties including, without limitation, implied warranties or conditions of merchantability, fitness for a particular purpose, or non-infringement of intellectual property or other violation of rights.</p>
+                
+                <h3>4. Limitations</h3>
+                <p>In no event shall Vox Connect or its suppliers be liable for any damages (including, without limitation, damages for loss of data or profit, or due to business interruption) arising out of the use or inability to use the materials on Vox Connect.</p>
+                
+                <h3>5. Accuracy of Materials</h3>
+                <p>The materials appearing on Vox Connect could include technical, typographical, or photographic errors. Vox Connect does not warrant that any of the materials on its website are accurate, complete, or current. Vox Connect may make changes to the materials contained on its website at any time without notice.</p>
+                
+                <h3>6. Links</h3>
+                <p>Vox Connect has not reviewed all of the sites linked to its website and is not responsible for the contents of any such linked site. The inclusion of any link does not imply endorsement by Vox Connect of the site. Use of any such linked website is at the user's own risk.</p>
+                
+                <h3>7. Modifications</h3>
+                <p>Vox Connect may revise these terms of service for its website at any time without notice. By using this website, you are agreeing to be bound by the then current version of these terms of service.</p>
+                
+                <h3>8. Governing Law</h3>
+                <p>These terms and conditions are governed by and construed in accordance with the laws of the jurisdiction in which Vox Connect operates, and you irrevocably submit to the exclusive jurisdiction of the courts in that location.</p>
+                
+                <h3>9. Prohibited Use</h3>
+                <p>Users agree not to use Vox Connect for any illegal purposes or in any way that could damage, disable, overburden, or impair the service. Prohibited behavior includes:</p>
+                <ul>
+                    <li>Harassment, threats, or abuse toward other users</li>
+                    <li>Hate speech or discriminatory language</li>
+                    <li>Copyright infringement or intellectual property violations</li>
+                    <li>Attempts to gain unauthorized access to the system</li>
+                    <li>Uploading malware or harmful code</li>
+                </ul>
+                
+                <h3>10. User Rights & Content Ownership</h3>
+                <p>You retain all rights to any content you upload or create using Vox Connect. By using our service, you grant us the right to process, store, and display your content for the purpose of providing the translation service. You are responsible for ensuring you have the right to share any content with us.</p>
+                
+                <h3>11. Account Responsibility</h3>
+                <p>If you create an account, you are responsible for maintaining the confidentiality of your account information and password. You agree to accept responsibility for all activities that occur under your account. You must notify us immediately of any unauthorized use of your account.</p>
+                
+                <h3>12. Vox Connect Rights</h3>
+                <p>Vox Connect retains all rights to the platform, including the translation algorithms, user interface, design, and all other aspects of the service. You may not reproduce, distribute, or transmit any content from the platform without express written permission.</p>
+                
+                <h3>13. Termination</h3>
+                <p>Vox Connect reserves the right to terminate or suspend your account and access to services at any time, without notice, for conduct that violates these terms or for any other reason at its sole discretion.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Privacy Policy Modal -->
+   <div id="privacyModal" class="policy-modal hidden">
+    <div class="policy-modal-content">
+        <button class="policy-modal-close" onclick="closePrivacyModal()">
+            <i class="fas fa-times"></i>
+        </button>
+
+        <div class="policy-modal-header">
+            <h2><i class="fas fa-shield-alt"></i> Privacy Policy</h2>
+        </div>
+   <div class="policy-modal-body" id="privacyModalBody">
+                <h3>1. Information Collection</h3>
+                <p>Vox Connect collects information you voluntarily provide, such as when you create an account, submit translations, or contact us. This may include your name, email address, preferred language, and content you choose to translate.</p>
+                
+                <h3>2. Data Security</h3>
+                <p>We employ industry-standard security measures to protect your personal information from unauthorized access, disclosure, alteration, and destruction. All data transmitted is encrypted using SSL/TLS protocols. However, no method of transmission over the Internet is completely secure.</p>
+                
+                <h3>3. Use of Information</h3>
+                <p>We use the information we collect to:</p>
+                <ul>
+                    <li>Provide and improve our translation services</li>
+                    <li>Process your requests and communicate with you</li>
+                    <li>Personalize your experience</li>
+                    <li>Enforce our terms of service and protect against fraud</li>
+                    <li>Comply with legal requirements</li>
+                </ul>
+                
+                <h3>4. Guest Translations</h3>
+                <p>If you use Vox Connect as a guest (without creating an account), your translations are not stored in our databases. They are processed in real-time and then deleted. We do not retain any record of your translations or personal information.</p>
+                
+                <h3>5. User Account Data</h3>
+                <p>If you create an account, we store your translation history to provide better service and personalization. Your translation history is encrypted and accessible only to you and visible only when you are logged in. We retain this data until you delete your account or request deletion.</p>
+                
+                <h3>6. Third-Party Services</h3>
+                <p>Vox Connect uses third-party services for translation (Google Translate, MyMemory API) and text-to-speech capabilities. Please review the privacy policies of these services, as they may collect usage data. We do not share your personal account information with these services beyond what is necessary to provide translations.</p>
+                
+                <h3>7. Cookies & Tracking</h3>
+                <p>We use cookies to remember your preferences (theme, language preference) and maintain your login session. We do not use third-party tracking cookies or analytics that track your behavior across the internet. You can disable cookies in your browser settings, though some features may not work properly.</p>
+                
+                <h3>8. Data Retention</h3>
+                <p>We retain your account information and translation history as long as your account is active. If you delete your account, we will permanently remove all associated data within 30 days. You can request data deletion at any time by contacting us.</p>
+                
+                <h3>9. Your Rights</h3>
+                <p>You have the right to:</p>
+                <ul>
+                    <li>Access your personal data and translation history</li>
+                    <li>Correct or update your information</li>
+                    <li>Request deletion of your account and all associated data</li>
+                    <li>Export your translation history</li>
+                    <li>Opt-out of non-essential communications</li>
+                </ul>
+                
+                <h3>10. GDPR Compliance</h3>
+                <p>If you are located in the European Union or European Economic Area, your personal data is protected under the General Data Protection Regulation (GDPR). We process your data only with your consent and for the purposes outlined in this policy. You have additional rights under GDPR, including the right to lodge a complaint with your local data protection authority.</p>
+                
+                <h3>11. Children's Privacy</h3>
+                <p>Vox Connect does not knowingly collect information from children under the age of 13. If we become aware that a child has provided us with personal information, we will immediately delete such information and terminate the child's account.</p>
+                
+                <h3>12. Policy Changes</h3>
+                <p>We may update this privacy policy from time to time. We will notify you of any material changes by posting the new policy on this page and updating the \"last updated\" date. Your continued use of Vox Connect after such modifications constitutes your acceptance of the updated policy.</p>
+                
+                <h3>13. Contact Us</h3>
+                <p>If you have any questions about this privacy policy or our privacy practices, please contact us. We are committed to protecting your privacy and will respond to your inquiries promptly.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main App -->
+<div id="app" class="app hidden">
+    <aside id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+            <div class="logo"><i class="fas fa-microphone"></i><span>Vox Connect</span></div>
+            <button id="closeSidebar" class="close-sidebar"><i class="fas fa-times"></i></button>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="#" class="nav-link active" data-page="home"><i class="fas fa-home"></i><span>Home</span></a>
+            <a href="#" class="nav-link" data-page="microphone"><i class="fas fa-microphone"></i><span>Microphone</span></a>
+            <a href="#" class="nav-link" data-page="text"><i class="fas fa-keyboard"></i><span>Text Translation</span></a>
+            <a href="#" class="nav-link" data-page="audio"><i class="fas fa-file-audio"></i><span>Audio File</span></a>
+            <a href="#" class="nav-link" data-page="video"><i class="fas fa-video"></i><span>Video File</span></a>
+            <a href="#" class="nav-link" data-page="document"><i class="fas fa-file-alt"></i><span>Document</span></a>
+            <a href="#" class="nav-link" data-page="meeting"><i class="fas fa-users"></i><span>Meeting Room</span></a>
+            <a href="#" class="nav-link" data-page="talk"><i class="fas fa-comments"></i><span>Let's Talk</span></a>
+            <a href="#" class="nav-link" data-page="history"><i class="fas fa-history"></i><span>History</span></a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-info">
+                <div class="user-avatar"><i class="fas fa-user"></i></div>
+                <div class="user-details">
+                    <span id="userName" class="user-name">User</span>
+                    <span id="userEmail" class="user-email">user@email.com</span>
+                </div>
+            </div>
+            <div class="theme-quick-toggle" onclick="toggleThemeQuick()">
+                <i class="fas fa-moon"></i>
+                <span>Toggle Theme</span>
+                <i class="fas fa-sun"></i>
+            </div>
+            <a href="#" class="nav-link" data-page="settings"><i class="fas fa-cog"></i><span>Settings</span></a>
+            <button id="logoutBtn" class="btn btn-outline btn-full"><i class="fas fa-sign-out-alt"></i><span>Logout</span></button>
+        </div>
+    </aside>
+
+    <main class="main-content" id="mainContent">
+        <header class="main-header">
+            <button id="menuToggle" class="menu-toggle"><i class="fas fa-bars"></i></button>
+            <h1 id="pageTitle">Home</h1>
+        </header>
+        <div class="pages-container">
+
+            <!-- Home -->
+            <section id="homePage" class="page active">
+                <div class="home-hero">
+                    <div class="hero-badge"><i class="fas fa-bolt"></i> Real-time Translation</div>
+                    <h2>Welcome to Vox Connect</h2>
+                    <p>Break language barriers with AI-powered speech translation</p>
+                </div>
+                <div class="feature-grid">
+                    <div class="feature-card" onclick="navigateTo('microphone')">
+                        <div class="feature-icon"><i class="fas fa-microphone"></i></div>
+                        <h3>Microphone</h3>
+                        <p>Real-time speech translation</p>
+                    </div>
+                    <div class="feature-card" onclick="navigateTo('text')">
+                        <div class="feature-icon"><i class="fas fa-keyboard"></i></div>
+                        <h3>Text</h3>
+                        <p>Translate typed text instantly</p>
+                    </div>
+                    <div class="feature-card" onclick="navigateTo('audio')">
+                        <div class="feature-icon"><i class="fas fa-file-audio"></i></div>
+                        <h3>Audio File</h3>
+                        <p>Translate audio files</p>
+                    </div>
+                    <div class="feature-card" onclick="navigateTo('video')">
+                        <div class="feature-icon"><i class="fas fa-video"></i></div>
+                        <h3>Video</h3>
+                        <p>Generate translated subtitles</p>
+                    </div>
+                    <div class="feature-card" onclick="navigateTo('document')">
+                        <div class="feature-icon"><i class="fas fa-file-alt"></i></div>
+                        <h3>Document</h3>
+                        <p>Translate PDF, DOCX, TXT</p>
+                    </div>
+                    <div class="feature-card" onclick="navigateTo('meeting')">
+                        <div class="feature-icon"><i class="fas fa-users"></i></div>
+                        <h3>Meeting</h3>
+                        <p>Real-time meeting translation</p>
+                    </div>
+                    <div class="feature-card" onclick="navigateTo('talk')">
+                        <div class="feature-icon"><i class="fas fa-comments"></i></div>
+                        <h3>Let's Talk</h3>
+                        <p>Two-person conversation mode</p>
+                    </div>
+                    <div class="feature-card" onclick="navigateTo('history')">
+                        <div class="feature-icon"><i class="fas fa-history"></i></div>
+                        <h3>History</h3>
+                        <p>Search past translations</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Microphone -->
+            <section id="microphonePage" class="page">
+                <div class="translation-card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-microphone"></i> Voice Translation</h3>
+                        <div class="lang-controls">
+                            <select id="micSourceLang"></select>
+                            <button class="swap-btn" onclick="swapLanguages('mic')"><i class="fas fa-exchange-alt"></i></button>
+                            <select id="micTargetLang"></select>
+                        </div>
+                    </div>
+                    <div class="mic-container">
+                        <button id="micButton" class="mic-button"><i class="fas fa-microphone"></i></button>
+                        <p id="micStatus">Click to start speaking</p>
+                        <div id="audioVisualizer" class="audio-visualizer">
+                            <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                        </div>
+                    </div>
+                    <div class="translation-results">
+                        <div class="result-box source">
+                            <div class="result-header"><span>Original</span>
+                                <div class="result-actions">
+                                    <button onclick="copyText('micSourceText')" title="Copy"><i class="fas fa-copy"></i></button>
+                                    <button onclick="speakText('micSourceText', document.getElementById('micSourceLang').value)" title="Speak"><i class="fas fa-volume-up"></i></button>
+                                </div>
+                            </div>
+                            <div id="micSourceText" class="result-text">Your speech will appear here...</div>
+                        </div>
+                        <div class="result-box target">
+                            <div class="result-header"><span>Translation</span>
+                                <div class="result-actions">
+                                    <button onclick="copyText('micTargetText')" title="Copy"><i class="fas fa-copy"></i></button>
+                                    <button onclick="speakText('micTargetText', document.getElementById('micTargetLang').value)" title="Speak"><i class="fas fa-volume-up"></i></button>
+                                </div>
+                            </div>
+                            <div id="micTargetText" class="result-text">Translation will appear here...</div>
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:12px;margin-top:16px;align-items:center;justify-content:center;flex-wrap:wrap">
+                        <button id="micTranslateBtn" class="btn btn-primary" disabled><i class="fas fa-language"></i><span>Translate</span></button>
+                    </div>
+                    <div class="auto-speak-toggle">
+                        <label class="toggle-switch"><input type="checkbox" id="autoSpeak" checked><span class="slider"></span></label>
+                        <span>Auto-speak translations</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Text Translation -->
+            <section id="textPage" class="page">
+                <div class="translation-card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-keyboard"></i> Text Translation</h3>
+                        <div class="lang-controls">
+                            <select id="textSourceLang"></select>
+                            <button class="swap-btn" onclick="swapLanguages('text')"><i class="fas fa-exchange-alt"></i></button>
+                            <select id="textTargetLang"></select>
+                        </div>
+                    </div>
+                    <div class="text-translation-grid">
+                        <div class="text-box source">
+                            <div class="text-box-header"><span>Source Text</span>
+                                <div class="text-box-actions">
+                                    <button class="icon-btn" onclick="clearText('sourceTextArea')" title="Clear"><i class="fas fa-times"></i></button>
+                                    <button class="icon-btn" onclick="copyText('sourceTextArea')" title="Copy"><i class="fas fa-copy"></i></button>
+                                    <button class="icon-btn" onclick="speakText('sourceTextArea', document.getElementById('textSourceLang').value)" title="Speak"><i class="fas fa-volume-up"></i></button>
+                                </div>
+                            </div>
+                            <hr>
+                            <textarea id="sourceTextArea" placeholder="Type or paste text here to translate..." rows="6"></textarea>
+                            <hr>
+                            <div class="char-count"><span id="charCount">0</span> characters</div>
+                        </div>
+                        <div class="text-box target">
+                            <div class="text-box-header"><span>Translation</span>
+                                <div class="text-box-actions">
+                                    <button class="icon-btn" onclick="clearText('targetTextArea')" title="Clear"><i class="fas fa-times"></i></button>
+                                    <button class="icon-btn" onclick="copyText('targetTextArea')" title="Copy"><i class="fas fa-copy"></i></button>
+                                    <button class="icon-btn" onclick="speakText('targetTextArea', document.getElementById('textTargetLang').value)" title="Speak"><i class="fas fa-volume-up"></i></button>
+                                </div>
+                            </div>
+                            <hr>
+                            <textarea id="targetTextArea" placeholder="Translation will appear here..." rows="6" readonly></textarea>
+                            <hr>
+                        </div>
+                    </div>
+                    <button id="translateTextBtn" class="btn btn-primary btn-full"><i class="fas fa-language"></i><span>Translate</span></button>
+                </div>
+            </section>
+
+            <!-- Audio -->
+            <section id="audioPage" class="page">
+                <div class="translation-card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-file-audio"></i> Audio File Translation</h3>
+                        <div class="lang-controls">
+                            <select id="audioSourceLang"></select>
+                            <button class="swap-btn" onclick="swapLanguages('audio')"><i class="fas fa-exchange-alt"></i></button>
+                            <select id="audioTargetLang"></select>
+                        </div>
+                    </div>
+                    <div class="upload-area" id="audioUploadArea">
+                        <div class="upload-content">
+                            <i class="fas fa-cloud-upload-alt upload-icon"></i>
+                            <h4>Upload Audio File</h4>
+                            <p>Drag &amp; drop or click to browse</p>
+                            <p class="upload-formats">MP3, WAV, M4A, OGG, FLAC (Max 25MB)</p>
+                        </div>
+                        <input type="file" id="audioFileInput" accept="audio/*" hidden>
+                    </div>
+                    <div id="audioFileInfo" class="file-info hidden">
+                        <div class="file-details"><i class="fas fa-file-audio"></i>
+                            <div><span id="audioFileName" class="file-name"></span><span id="audioFileSize" class="file-size"></span></div>
+                        </div>
+                        <button onclick="removeAudioFile()" class="remove-file"><i class="fas fa-times"></i></button>
+                    </div>
+                    <div id="audioProgress" class="progress-container hidden">
+                        <div class="progress-bar"><div id="audioProgressBar" class="progress-fill" style="width:0%"></div></div>
+                        <span id="audioProgressText" class="progress-text">Processing...</span>
+                    </div>
+                    <div id="audioResult" class="translation-results hidden">
+                        <div class="result-box source">
+                            <div class="result-header"><span>Original Transcript</span>
+                                <div class="result-actions">
+                                    <button onclick="copyText('audioSourceText')"><i class="fas fa-copy"></i></button>
+                                    <button onclick="speakText('audioSourceText', document.getElementById('audioSourceLang').value)"><i class="fas fa-volume-up"></i></button>
+                                </div>
+                            </div>
+                            <div id="audioSourceText" class="result-text"></div>
+                        </div>
+                        <div class="result-box target">
+                            <div class="result-header"><span>Translation</span>
+                                <div class="result-actions">
+                                    <button onclick="copyText('audioTargetText')"><i class="fas fa-copy"></i></button>
+                                    <button onclick="speakText('audioTargetText', document.getElementById('audioTargetLang').value)"><i class="fas fa-volume-up"></i></button>
+                                </div>
+                            </div>
+                            <div id="audioTargetText" class="result-text"></div>
+                        </div>
+                    </div>
+                    <button id="processAudioBtn" class="btn btn-primary btn-full" disabled><i class="fas fa-cogs"></i><span>Transcribe &amp; Translate</span></button>
+                </div>
+            </section>
+
+            <!-- Video -->
+            <section id="videoPage" class="page">
+                <div class="translation-card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-video"></i> Video File Translation</h3>
+                        <div class="lang-controls">
+                            <select id="videoSourceLang"></select>
+                            <button class="swap-btn" onclick="swapLanguages('video')"><i class="fas fa-exchange-alt"></i></button>
+                            <select id="videoTargetLang"></select>
+                        </div>
+                    </div>
+                    <div class="upload-area" id="videoUploadArea">
+                        <div class="upload-content">
+                            <i class="fas fa-film upload-icon"></i>
+                            <h4>Upload Video File</h4>
+                            <p>Drag &amp; drop or click to browse</p>
+                            <p class="upload-formats">MP4, WebM, MOV, AVI (Max 1GB)</p>
+                        </div>
+                        <input type="file" id="videoFileInput" accept="video/*" hidden>
+                    </div>
+                    <div id="videoFileInfo" class="file-info hidden">
+                        <div class="file-details"><i class="fas fa-file-video"></i>
+                            <div><span id="videoFileName" class="file-name"></span><span id="videoFileSize" class="file-size"></span></div>
+                        </div>
+                        <button onclick="removeVideoFile()" class="remove-file"><i class="fas fa-times"></i></button>
+                    </div>
+                    <div id="videoPlayerContainer" class="hidden" style="position:relative;background:#000;border-radius:12px;overflow:hidden;margin:16px 0">
+                        <video id="videoPlayer" controls style="width:100%;display:block"></video>
+                    </div>
+                    <div id="videoProgress" class="progress-container hidden">
+                        <div class="progress-bar"><div id="videoProgressBar" class="progress-fill" style="width:0%"></div></div>
+                        <span id="videoProgressText" class="progress-text">Processing...</span>
+                    </div>
+                    <div id="videoSubtitles" class="hidden" style="margin-top:16px"></div>
+                    <button id="processVideoBtn" class="btn btn-primary btn-full" disabled><i class="fas fa-cogs"></i><span>Generate Subtitles</span></button>
+                </div>
+            </section>
+
+            <!-- Document -->
+            <section id="documentPage" class="page">
+                <div class="translation-card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-file-alt"></i> Document Translation</h3>
+                        <div class="lang-controls">
+                            <select id="docSourceLang"></select>
+                            <button class="swap-btn" onclick="swapLanguages('doc')"><i class="fas fa-exchange-alt"></i></button>
+                            <select id="docTargetLang"></select>
+                        </div>
+                    </div>
+                    <div class="upload-area" id="docUploadArea">
+                        <div class="upload-content">
+                            <i class="fas fa-cloud-upload-alt upload-icon"></i>
+                            <h4>Drop your document here</h4>
+                            <p>or click to browse files</p>
+                            <p class="upload-formats">TXT, PDF, DOCX, DOC, RTF, HTML, CSV, MD (Max 50MB)</p>
+                            <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px">
+                                <span class="format-badge pdf">PDF</span>
+                                <span class="format-badge docx">DOCX</span>
+                                <span class="format-badge txt">TXT</span>
+                                <span class="format-badge html">HTML</span>
+                            </div>
+                        </div>
+                        <input type="file" id="docFileInput" accept=".txt,.pdf,.docx,.doc,.rtf,.html,.htm,.csv,.md" hidden>
+                    </div>
+                    <div id="docFileInfo" class="file-info hidden">
+                        <div class="file-details"><i class="fas fa-file-alt" style="font-size:1.5rem;color:var(--primary)"></i>
+                            <div><span id="docFileName" class="file-name"></span><span id="docFileSize" class="file-size"></span></div>
+                        </div>
+                        <button id="removeDocFileBtn" class="remove-file"><i class="fas fa-times"></i></button>
+                    </div>
+                    <div id="docProgress" class="progress-container hidden">
+                        <div class="progress-bar"><div id="docProgressBar" class="progress-fill" style="width:0%"></div></div>
+                        <span id="docProgressText" class="progress-text">Processing document...</span>
+                    </div>
+                    <div id="docResult" class="hidden" style="margin-top:20px">
+                        <div class="doc-result-header">
+                            <h4><i class="fas fa-check-circle"></i> Translation Complete</h4>
+                            <div style="display:flex;gap:8px;flex-wrap:wrap">
+                                <button id="docDownloadBtn" class="btn btn-outline btn-small"><i class="fas fa-download"></i> Download</button>
+                                <button id="docCopyBtn" class="btn btn-outline btn-small"><i class="fas fa-copy"></i> Copy</button>
+                                <button id="docSpeakBtn" class="btn btn-outline btn-small"><i class="fas fa-volume-up"></i> Speak</button>
+                            </div>
+                        </div>
+                        <div class="doc-result-grid">
+                            <div class="doc-result-pane">
+                                <div class="doc-pane-header original"><i class="fas fa-file-alt"></i> Original</div>
+                                <div id="docOriginalText" class="doc-pane-content"></div>
+                            </div>
+                            <div class="doc-result-pane">
+                                <div class="doc-pane-header translated"><i class="fas fa-language"></i> Translated</div>
+                                <div id="docTranslatedText" class="doc-pane-content"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <button id="translateDocBtn" class="btn btn-primary btn-full" disabled style="margin-top:20px;opacity:0.5;cursor:not-allowed"><i class="fas fa-language"></i><span>Translate Document</span></button>
+                </div>
+            </section>
+
+            <!-- Meeting Room -->
+            <section id="meetingPage" class="page">
+                <div id="meetingSetup" class="meeting-setup">
+                    <div class="setup-card">
+                        <h3><i class="fas fa-plus-circle"></i> Create Meeting</h3>
+                        <p>Start a new translated meeting room</p>
+                        <div class="form-group">
+                            <label>Your Name</label>
+                            <div class="input-wrapper"><span class="input-icon"><i class="fas fa-user"></i></span><input type="text" id="meetingCreateName" placeholder="   Display name"></div>
+                        </div>
+                        <div class="form-group">
+                            <label>Your Language</label>
+                            <div class="input-wrapper"><span class="input-icon"><i class="fas fa-globe"></i></span><select id="meetingCreateLang"></select></div>
+                        </div>
+                        <button id="createMeetingBtn" class="btn btn-primary btn-full"><i class="fas fa-video"></i><span>Create Meeting</span></button>
+                    </div>
+                    <div class="setup-divider"><span>OR</span></div>
+                    <div class="setup-card">
+                        <h3><i class="fas fa-sign-in-alt"></i> Join Meeting</h3>
+                        <p>Enter a meeting code to join</p>
+                        <div class="form-group">
+                            <label>Meeting Code</label>
+                            <div class="input-wrapper"><span class="input-icon"><i class="fas fa-key"></i></span><input type="text" id="meetingCode" placeholder="   Enter code (e.g., ABC-123)" style="text-transform:uppercase"></div>
+                        </div>
+                        <div class="form-group">
+                            <label>Your Name</label>
+                            <div class="input-wrapper"><span class="input-icon"><i class="fas fa-user"></i></span><input type="text" id="meetingJoinName" placeholder="   Display name"></div>
+                        </div>
+                        <div class="form-group">
+                            <label>Your Language</label>
+                            <div class="input-wrapper"><span class="input-icon"><i class="fas fa-globe"></i></span><select id="meetingJoinLang"></select></div>
+                        </div>
+                        <button id="joinMeetingBtn" class="btn btn-primary btn-full"><i class="fas fa-sign-in-alt"></i><span>Join Meeting</span></button>
+                    </div>
+                </div>
+                <div id="meetingRoom" class="meeting-room hidden"></div>
+            </section>
+
+            <!-- Let's Talk -->
+            <section id="talkPage" class="page">
+                <div id="talkSetup" class="talk-setup">
+                    <div class="talk-intro">
+                        <h2><i class="fas fa-comments"></i> Let's Talk</h2>
+                        <p>Two people, one device — speak different languages and understand each other instantly</p>
+                    </div>
+                    <div class="talk-persons-setup">
+                        <div class="person-setup">
+                            <div class="person-avatar person-a"><i class="fas fa-user"></i></div>
+                            <h4>Person A</h4>
+                            <div class="form-group"><label>Name</label>
+                                <div class="input-wrapper"><span class="input-icon"><i class="fas fa-user"></i></span><input type="text" id="personAName" placeholder="   Name (e.g., John)"></div>
+                            </div>
+                            <div class="form-group"><label>Language</label>
+                                <div class="input-wrapper"><span class="input-icon"><i class="fas fa-globe"></i></span><select id="personALang"></select></div>
+                            </div>
+                        </div>
+                        <div class="talk-arrow"><i class="fas fa-exchange-alt"></i></div>
+                        <div class="person-setup">
+                            <div class="person-avatar person-b"><i class="fas fa-user"></i></div>
+                            <h4>Person B</h4>
+                            <div class="form-group"><label>Name</label>
+                                <div class="input-wrapper"><span class="input-icon"><i class="fas fa-user"></i></span><input type="text" id="personBName" placeholder="   Name (e.g., Maria)"></div>
+                            </div>
+                            <div class="form-group"><label>Language</label>
+                                <div class="input-wrapper"><span class="input-icon"><i class="fas fa-globe"></i></span><select id="personBLang"></select></div>
+                            </div>
+                        </div>
+                    </div>
+                    <button id="startTalkBtn" class="btn btn-primary btn-large"><i class="fas fa-play"></i><span>Start Conversation</span></button>
+                </div>
+                <div id="talkSession" class="talk-session hidden">
+                    <div class="talk-header">
+                        <div class="talk-person-info">
+                            <div class="person-badge person-a"><span id="talkPersonAName">Person A</span><small id="talkPersonALang">English</small></div>
+                            <i class="fas fa-exchange-alt"></i>
+                            <div class="person-badge person-b"><span id="talkPersonBName">Person B</span><small id="talkPersonBLang">Spanish</small></div>
+                        </div>
+                        <button id="endTalkBtn" class="btn btn-outline"><i class="fas fa-stop"></i><span>End</span></button>
+                    </div>
+                    <div id="conversationDisplay" class="conversation-display" aria-live="polite"></div>
+                    <div class="talk-controls">
+                        <button id="talkBtnA" class="talk-btn person-a-btn">
+                            <div class="talk-btn-content">
+                                <div class="talk-btn-icon"><i class="fas fa-microphone"></i></div>
+                                <span class="talk-btn-label" id="talkBtnAName">Person A</span>
+                                <span class="talk-btn-status">Click to Speak</span>
+                                <small id="talkBtnALang">English</small>
+                            </div>
+                        </button>
+                        <button id="clearConversation" class="clear-conv-btn"><i class="fas fa-trash"></i></button>
+                        <button id="talkBtnB" class="talk-btn person-b-btn">
+                            <div class="talk-btn-content">
+                                <div class="talk-btn-icon"><i class="fas fa-microphone"></i></div>
+                                <span class="talk-btn-label" id="talkBtnBName">Person B</span>
+                                <span class="talk-btn-status">Click to Speak</span>
+                                <small id="talkBtnBLang">Spanish</small>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Translation History -->
+            <section id="historyPage" class="page">
+                <div class="translation-card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-history"></i> Translation History</h3>
+                        <button id="clearHistoryBtn" class="btn btn-outline btn-small"><i class="fas fa-trash"></i> Clear All</button>
+                    </div>
+                    <div class="history-search-bar">
+                        <div class="input-wrapper" style="flex:1">
+                            <span class="input-icon"><i class="fas fa-search"></i></span>
+                            <input type="text" id="historySearch" placeholder="   Search translations...">
+                        </div>
+                        <select id="historySourceFilter" class="history-filter">
+                            <option value="">All Source Languages</option>
+                        </select>
+                        <select id="historyTargetFilter" class="history-filter">
+                            <option value="">All Target Languages</option>
+                        </select>
+                        <button id="searchHistoryBtn" class="btn btn-primary"><i class="fas fa-search"></i></button>
+                    </div>
+                    <div id="historyStats" class="history-stats hidden">
+                        <span id="historyCount">0 results</span>
+                    </div>
+                    <div id="historyList" class="history-list">
+                        <div class="history-empty">
+                            <i class="fas fa-history"></i>
+                            <p>No translation history yet.</p>
+                            <p style="font-size:0.8rem;opacity:0.6">Start translating to see your history here.</p>
+                        </div>
+                    </div>
+                    <div id="historyPagination" class="history-pagination hidden">
+                        <button id="historyPrevBtn" class="btn btn-outline btn-small" disabled><i class="fas fa-chevron-left"></i> Prev</button>
+                        <span id="historyPageInfo">Page 1</span>
+                        <button id="historyNextBtn" class="btn btn-outline btn-small"><i class="fas fa-chevron-right"></i> Next</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Settings -->
+            <section id="settingsPage" class="page">
+                <div class="settings-container">
+                    <div class="settings-card">
+                        <h3><i class="fas fa-user-circle"></i> Profile Settings</h3>
+                        <div class="form-group"><label>Full Name</label>
+                            <div class="input-wrapper"><span class="input-icon"><i class="fas fa-user"></i></span><input type="text" id="settingsFullName" placeholder="   Your full name"></div>
+                        </div>
+                        <div class="form-group"><label>Preferred Language</label>
+                            <div class="input-wrapper"><span class="input-icon"><i class="fas fa-globe"></i></span><select id="settingsPreferredLang"></select></div>
+                        </div>
+                        <div class="form-group"><label>Theme</label>
+                            <div class="input-wrapper"><span class="input-icon"><i class="fas fa-palette"></i></span>
+                                <select id="themeSelect">
+                                    <option value="dark">Dark</option>
+                                    <option value="light">Light</option>
+                                    <option value="system">System</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button id="saveProfileBtn" class="btn btn-primary"><i class="fas fa-save"></i><span>Save Changes</span></button>
+                    </div>
+                    <div class="settings-card">
+                        <h3><i class="fas fa-key"></i> Change Password</h3>
+                        <div class="form-group"><label>Current Password</label>
+                            <div class="input-wrapper"><span class="input-icon"><i class="fas fa-lock"></i></span><input type="password" id="currentPassword" placeholder="   Current password"></div>
+                        </div>
+                        <div class="form-group"><label>New Password</label>
+                            <div class="input-wrapper"><span class="input-icon"><i class="fas fa-lock"></i></span><input type="password" id="newPassword" placeholder="   New password"></div>
+                        </div>
+                        <div class="form-group"><label>Confirm New Password</label>
+                            <div class="input-wrapper"><span class="input-icon"><i class="fas fa-lock"></i></span><input type="password" id="confirmNewPassword" placeholder="   Confirm new password"></div>
+                        </div>
+                        <button id="changePasswordBtn" class="btn btn-primary"><i class="fas fa-key"></i><span>Change Password</span></button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Terms of Service -->
+            <section id="termsPage" class="page">
+                <div class="policy-container">
+                    <div class="policy-card">
+                        <h2><i class="fas fa-file-contract"></i> Terms of Service</h2>
+                        <div class="policy-content">
+                            <h3>1. Acceptance of Terms</h3>
+                            <p>By accessing and using Vox Connect, you accept and agree to be bound by the terms and provision of this agreement. If you do not agree to abide by the above, please do not use this service.</p>
+
+                            <h3>2. Use License</h3>
+                            <p>Permission is granted to temporarily download one copy of the materials (information or software) on Vox Connect for personal, non-commercial transitory viewing only. This is the grant of a license, not a transfer of title, and under this license you may not:</p>
+                            <ul>
+                                <li>Modify or copy the materials</li>
+                                <li>Use the materials for any commercial purpose or for any public display</li>
+                                <li>Attempt to decompile or reverse engineer any software contained on the site</li>
+                                <li>Remove any copyright or other proprietary notations from the materials</li>
+                                <li>Transfer the materials to another person or "mirror" the materials on any other server</li>
+                                <li>Sell, trade or rent the materials</li>
+                            </ul>
+
+                            <h3>3. Prohibited Conduct</h3>
+                            <p>You agree not to use Vox Connect for any unlawful purposes or in any way that violates these Terms. Prohibited conduct includes:</p>
+                            <ul>
+                                <li>Harassment, abuse, or harm of any person or group</li>
+                                <li>Transmission of obscene, offensive, or defamatory content</li>
+                                <li>Illegal or unauthorized activities</li>
+                                <li>Attempts to gain unauthorized access to our systems</li>
+                                <li>Spam, phishing, or social engineering attacks</li>
+                                <li>Any use that interferes with the platform's functionality</li>
+                                <li>Commercial exploitation without permission</li>
+                                <li>Infringement of intellectual property rights</li>
+                            </ul>
+
+                            <h3>4. Disclaimer of Warranties</h3>
+                            <p>The materials on Vox Connect are provided on an 'as is' basis. Vox Connect makes no warranties, expressed or implied, and hereby disclaims and negates all other warranties including, without limitation, implied warranties or conditions of merchantability, fitness for a particular purpose, or non-infringement of intellectual property or other violation of rights.</p>
+
+                            <h3>5. Limitations of Liability</h3>
+                            <p>In no event shall Vox Connect or its suppliers be liable for any damages (including, without limitation, damages for loss of data or profit, or due to business interruption) arising out of the use or inability to use the materials on Vox Connect, even if Vox Connect or an authorized representative has been notified orally or in writing of the possibility of such damage.</p>
+
+                            <h3>6. Accuracy of Materials</h3>
+                            <p>The materials appearing on Vox Connect could include technical, typographical, or photographic errors. Vox Connect does not warrant that any of the materials on its website are accurate, complete, or current. Vox Connect may make changes to the materials contained on its website at any time without notice.</p>
+
+                            <h3>7. Links</h3>
+                            <p>Vox Connect has not reviewed all of the sites linked to its website and is not responsible for the contents of any such linked site. The inclusion of any link does not imply endorsement by Vox Connect of the site. Use of any such linked website is at the user's own risk.</p>
+
+                            <h3>8. Modifications</h3>
+                            <p>Vox Connect may revise these terms of service for its website at any time without notice. By using this website you are agreeing to be bound by the then current version of these terms of service.</p>
+
+                            <h3>9. Intellectual Property Rights</h3>
+                            <p>All content on Vox Connect, including but not limited to text, graphics, logos, images, and software, is the property of Vox Connect or its content suppliers and is protected by international copyright laws. The compilation, arrangement, and assembly of all content on this site is the exclusive property of Vox Connect. You may not reproduce or distribute any content without express written permission.</p>
+
+                            <h3>10. Translation Services</h3>
+                            <p>Vox Connect provides translation services powered by AI and machine learning. While we strive for accuracy, translations may contain errors or inaccuracies. Always verify critical translations independently. Vox Connect is not responsible for any consequences arising from the use of translations provided by this service.</p>
+
+                            <h3>11. User Data Storage</h3>
+                            <p>Vox Connect stores translation history and user data for registered users. You are responsible for maintaining the confidentiality of your account and password. You agree to accept responsibility for all activities that occur under your account.</p>
+
+                            <h3>12. Termination</h3>
+                            <p>Vox Connect may terminate or suspend your account and access to the service at any time, for any reason, without notice. This includes violations of these Terms of Service or any other policy of Vox Connect.</p>
+
+                            <h3>13. Governing Law</h3>
+                            <p>These terms and conditions are governed by and construed in accordance with applicable international law, and you irrevocably submit to the exclusive jurisdiction of the courts in that location.</p>
+
+                            <p style="margin-top: 30px; font-size: 0.9rem; opacity: 0.7;"><strong>Last Updated:</strong> April 15, 2026</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Privacy Policy -->
+            <section id="privacyPage" class="page">
+                <div class="policy-container">
+                    <div class="policy-card">
+                        <h2><i class="fas fa-shield-alt"></i> Privacy Policy</h2>
+                        <div class="policy-content">
+                            <h3>1. Information We Collect</h3>
+                            <p>Vox Connect collects information you voluntarily provide, including:</p>
+                            <ul>
+                                <li>Account information: name, email, username, password</li>
+                                <li>Profile information: preferred language, theme preferences</li>
+                                <li>Translation history: text you translate, source/target languages, timestamps</li>
+                                <li>Meeting data: participant names, languages, content discussed</li>
+                                <li>Usage data: features used, timestamps, device information</li>
+                            </ul>
+
+                            <h3>2. How We Use Your Information</h3>
+                            <p>We use the information we collect to:</p>
+                            <ul>
+                                <li>Provide and improve our translation and communication services</li>
+                                <li>Personalize your experience (language preferences, theme)</li>
+                                <li>Facilitate real-time meetings and conversations</li>
+                                <li>Store your translation history for future reference</li>
+                                <li>Send service updates and important announcements</li>
+                                <li>Analyze usage patterns to improve the platform</li>
+                                <li>Comply with legal obligations</li>
+                                <li>Respond to your inquiries and provide customer support</li>
+                            </ul>
+
+                            <h3>3. Data Security</h3>
+                            <p>We implement industry-standard security measures to protect your data, including:</p>
+                            <ul>
+                                <li>Password hashing using secure cryptographic algorithms</li>
+                                <li>Encrypted communication protocols (HTTPS)</li>
+                                <li>Secure database storage with access controls</li>
+                                <li>Regular security audits and updates</li>
+                                <li>Session management with automatic expiration</li>
+                            </ul>
+                            <p>However, no method of transmission over the Internet is 100% secure. We cannot guarantee absolute security of your information.</p>
+
+                            <h3>4. Data Retention</h3>
+                            <p>We retain your account information as long as your account is active. Translation history is retained for your reference and can be deleted at any time through your account settings. You can request complete data deletion, which will remove all your personal information except what is legally required to retain.</p>
+
+                            <h3>5. Third-Party Services</h3>
+                            <p>Vox Connect uses third-party services for translation, text-to-speech, and speech recognition, including Google Translate and MyMemory API. These services may collect and use information according to their own privacy policies. We are not responsible for their privacy practices.</p>
+
+                            <h3>6. Cookies and Tracking</h3>
+                            <p>We use browser storage (localStorage) to store your authentication token and preferences locally on your device. This is not transmitted to servers except for authentication purposes. We do not use third-party tracking cookies or analytics on user translations.</p>
+
+                            <h3>7. User Rights</h3>
+                            <p>You have the right to:</p>
+                            <ul>
+                                <li>Access your personal data at any time</li>
+                                <li>Correct inaccurate information</li>
+                                <li>Delete your translation history or complete account</li>
+                                <li>Opt out of non-essential communications</li>
+                                <li>Export your data in a readable format</li>
+                                <li>Withdraw consent at any time</li>
+                            </ul>
+
+                            <h3>8. Guest Users</h3>
+                            <p>Guest users can use Vox Connect without creating an account. Guest translations are not saved or stored. No personal information is collected from guest users except temporary session data required for the service to function.</p>
+
+                            <h3>9. Children's Privacy</h3>
+                            <p>Vox Connect is not intended for users under 13 years of age. We do not knowingly collect personal information from children under 13. If we become aware of such collection, we will take steps to delete the information promptly.</p>
+
+                            <h3>10. Meeting and Chat Privacy</h3>
+                            <p>Real-time meetings and chat messages are stored in our database to provide continuity and support. Participants should not share sensitive personal information in meetings. You can request that meeting records be deleted by contacting support.</p>
+
+                            <h3>11. Changes to Privacy Policy</h3>
+                            <p>We may update this Privacy Policy from time to time. We will notify you of any material changes by updating the "Last Updated" date. Your continued use of Vox Connect after such modifications constitutes your acceptance of the updated Privacy Policy.</p>
+
+                            <h3>12. Contact Us</h3>
+                            <p>If you have questions about this Privacy Policy or our privacy practices, please contact us through the issue reporting form on the Home page.</p>
+
+                            <h3>13. Legal Compliance</h3>
+                            <p>We comply with applicable data protection regulations including GDPR, CCPA, and other international privacy laws. We retain the right to disclose your information when required by law or if we believe in good faith that such action is necessary.</p>
+
+                            <p style="margin-top: 30px; font-size: 0.9rem; opacity: 0.7;"><strong>Last Updated:</strong> April 15, 2026</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>
